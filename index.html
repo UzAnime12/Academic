@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academik Bot – 3D Interaktiv</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: #0b0e14;
+            color: #fff;
+            overflow-x: hidden;
+            min-height: 100vh;
+            perspective: 2500px;
+        }
+
+        /* 3D sahna konteyneri */
+        .scene {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+        }
+
+        /* Asosiy konteyner */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem 3rem;
+            position: relative;
+            z-index: 10;
+            transform-style: preserve-3d;
+        }
+
+        /* Harakatlanuvchi fon zarralari (canvas) */
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            background: rgba(20, 30, 50, 0.3);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 80px;
+            padding: 0.8rem 2rem 0.8rem 1.8rem;
+            margin-bottom: 3rem;
+            box-shadow: 0 30px 50px rgba(0,0,0,0.5);
+            transform: translateZ(60px) rotateX(0.5deg);
+            transition: transform 0.3s;
+        }
+
+        .header:hover {
+            transform: translateZ(80px) rotateX(0deg);
+            box-shadow: 0 40px 70px #4f46e5;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo i {
+            font-size: 3.2rem;
+            background: linear-gradient(145deg, #ff7eb3, #5b8def);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 25px #5b8def);
+        }
+
+        .logo h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, #b3a5ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .bot-btn {
+            background: linear-gradient(145deg, #5b8def, #7f5af0);
+            padding: 1rem 3rem;
+            border-radius: 60px;
+            color: white;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 20px 35px #5b8def;
+            transition: 0.3s;
+            transform: translateZ(30px);
+        }
+
+        .bot-btn:hover {
+            transform: translateZ(50px) scale(1.08);
+            box-shadow: 0 35px 55px #7f5af0;
+        }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 5rem 2rem;
+            margin-bottom: 5rem;
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 100px;
+            transform: translateZ(80px) rotateY(1deg);
+            transition: transform 0.3s;
+            box-shadow: 0 50px 80px rgba(0,0,0,0.6);
+        }
+
+        .hero:hover {
+            transform: translateZ(120px) rotateY(0deg);
+            box-shadow: 0 70px 120px #5b8def;
+        }
+
+        .hero h2 {
+            font-size: 4.5rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #fff, #a78bfa, #5b8def);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 60px #5b8def;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero p {
+            font-size: 1.5rem;
+            max-width: 900px;
+            margin: 0 auto 2.5rem;
+            color: #d0dcff;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: rgba(30, 40, 60, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50px;
+            padding: 2rem 3.5rem;
+            transform: translateZ(40px) rotateX(3deg) rotateY(3deg);
+            transition: 0.4s;
+            box-shadow: 0 30px 40px black;
+        }
+
+        .stat:hover {
+            transform: translateZ(80px) rotateX(0) rotateY(0) scale(1.1);
+            border-color: #ff7eb3;
+            box-shadow: 0 50px 80px #ff7eb3;
+        }
+
+        .stat .number {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #ff7eb3;
+        }
+
+        .stat .label {
+            font-size: 1.3rem;
+            color: #ccc;
+        }
+
+        /* Sarlavhalar */
+        .section-title {
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 5rem 0 3rem;
+            padding-left: 2rem;
+            border-left: 10px solid #5b8def;
+            text-shadow: 0 0 30px #5b8def;
+            transform: translateZ(50px);
+        }
+
+        /* Gridlar */
+        .grid-3d {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2.5rem;
+            transform-style: preserve-3d;
+        }
+
+        .card-3d {
+            background: rgba(20, 25, 45, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50px;
+            padding: 3rem 2rem;
+            text-align: center;
+            transform: translateZ(30px) rotateX(2deg) rotateY(4deg);
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            box-shadow: 0 30px 50px rgba(0,0,0,0.6);
+        }
+
+        .card-3d:hover {
+            transform: translateZ(80px) rotateX(0deg) rotateY(0deg) scale(1.05);
+            border-color: #5b8def;
+            box-shadow: 0 60px 100px #5b8def;
+        }
+
+        .card-3d i {
+            font-size: 3.8rem;
+            background: linear-gradient(145deg, #ff7eb3, #5b8def);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1.8rem;
+        }
+
+        .card-3d h3 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .card-3d p {
+            color: #bdc3d0;
+            font-size: 1.1rem;
+        }
+
+        /* Imkoniyatlar kartalari kattaroq */
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2.5rem;
+        }
+
+        .service-card {
+            background: rgba(10, 15, 30, 0.7);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 60px;
+            padding: 3rem;
+            transform: translateZ(40px) rotateX(2deg) rotateY(-2deg);
+            transition: 0.4s;
+            box-shadow: 0 40px 60px black;
+        }
+
+        .service-card:hover {
+            transform: translateZ(100px) rotateX(0) rotateY(0) scale(1.05);
+            border-color: #7f5af0;
+            box-shadow: 0 80px 120px #7f5af0;
+        }
+
+        .service-card .service-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 1.5rem;
+            color: #fff;
+            text-shadow: 0 0 25px #7f5af0;
+        }
+
+        .service-card .service-title i {
+            font-size: 3rem;
+            color: #7f5af0;
+        }
+
+        .service-card p {
+            font-size: 1.2rem;
+            color: #d0d9ff;
+        }
+
+        /* Info cube */
+        .info-block {
+            background: rgba(40, 30, 70, 0.4);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 70px;
+            padding: 3rem;
+            margin: 4rem 0;
+            transform: translateZ(70px) rotateX(1deg) rotateY(2deg);
+            transition: 0.4s;
+            font-size: 1.3rem;
+            line-height: 1.8;
+            color: #e0eaff;
+            box-shadow: 0 60px 90px black;
+        }
+
+        .info-block:hover {
+            transform: translateZ(120px) rotateX(0) rotateY(0);
+            border-color: #ff7eb3;
+            box-shadow: 0 100px 150px #ff7eb3;
+        }
+
+        /* Xulosa */
+        .conclusion-block {
+            background: linear-gradient(145deg, #5b8def, #7f5af0);
+            border-radius: 80px;
+            padding: 4rem;
+            text-align: center;
+            color: white;
+            transform: translateZ(90px) rotateX(1deg);
+            box-shadow: 0 70px 120px #5b8def;
+            font-size: 1.6rem;
+            margin: 5rem 0;
+            transition: 0.4s;
+        }
+
+        .conclusion-block:hover {
+            transform: translateZ(150px) rotateX(0) scale(1.02);
+            box-shadow: 0 120px 180px #7f5af0;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 6rem;
+            padding: 2.5rem 3rem;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(20px);
+            border-radius: 100px;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            transform: translateZ(50px);
+            font-size: 1.2rem;
+        }
+
+        .footer a {
+            color: #ff7eb3;
+            text-decoration: none;
+            transition: 0.3s;
+            margin-left: 2rem;
+        }
+
+        .footer a:hover {
+            text-shadow: 0 0 25px #ff7eb3;
+            transform: scale(1.1);
+        }
+
+        /* Mobil */
+        @media (max-width: 900px) {
+            .container { padding: 1rem; }
+            .hero h2 { font-size: 2.8rem; }
+            .stat, .card-3d, .service-card, .info-block, .conclusion-block { transform: none; }
+            .scene { transform: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Zarralar animatsiyasi -->
+    <canvas id="particles"></canvas>
+
+    <div class="scene" id="scene">
+        <div class="container">
+            <!-- HEADER -->
+            <header class="header">
+                <div class="logo">
+                    <i class="fas fa-graduation-cap"></i>
+                    <h1>Academik2</h1>
+                </div>
+                <a href="https://t.me/Academik2_bot" target="_blank" class="bot-btn">
+                    <i class="fab fa-telegram"></i> @Academik2_bot
+                </a>
+            </header>
+
+            <!-- HERO -->
+            <div class="hero">
+                <h2>Sun'iy intellekt <br> akademik yordamchingiz</h2>
+                <p>Academik bot (@Academik2_bot) – O‘zbekiston talabalari uchun mo‘ljallangan, <br> sun’iy intellekt asosida ishlaydigan yordamchi. “UZ STUDY HUB” loyihasi mahsuli.</p>
+                <div class="stats">
+                    <div class="stat"><span class="number">10k+</span> <div class="label">Foydalanuvchilar</div></div>
+                    <div class="stat"><span class="number">24/7</span> <div class="label">Tezkor yordam</div></div>
+                    <div class="stat"><span class="number">50+</span> <div class="label">Xizmat turlari</div></div>
+                </div>
+            </div>
+
+            <!-- KIRISH -->
+            <section>
+                <h2 class="section-title">📘 Kirish</h2>
+                <div class="info-block">
+                    <p>Academik bot (@Academik2_bot) O'zbekistondagi talabalar va o'quvchilar uchun mo'ljallangan, sun'iy intellektga asoslangan akademik yordamchi hisoblanadi. Ushbu bot <strong>"UZ STUDY HUB"</strong> loyihasi doirasida yaratilgan bo'lib, o'quv jarayonini optimallashtirish va foydalanuvchilarning akademik yukini yengillashtirishga qaratilgan.</p>
+                </div>
+            </section>
+
+            <!-- MAQSAD VA VAZIFALAR -->
+            <section>
+                <h2 class="section-title">🎯 Maqsad va vazifalar</h2>
+                <div class="grid-3d">
+                    <div class="card-3d">
+                        <i class="fas fa-clock"></i>
+                        <h3>Vaqtni tejash</h3>
+                        <p>Referat, slayd va akademik ishlarni tayyorlash vaqtini qisqartirish.</p>
+                    </div>
+                    <div class="card-3d">
+                        <i class="fas fa-star"></i>
+                        <h3>Sifatni oshirish</h3>
+                        <p>Sun'iy intellekt yordamida yuqori sifatli materiallar yaratish.</p>
+                    </div>
+                    <div class="card-3d">
+                        <i class="fas fa-rocket"></i>
+                        <h3>O'quv jarayonini osonlashtirish</h3>
+                        <p>Murakkab vazifalarni avtomatlashtirish orqali samaradorlikni oshirish.</p>
+                    </div>
+                    <div class="card-3d">
+                        <i class="fas fa-database"></i>
+                        <h3>Resurslarga kirish</h3>
+                        <p>Kerakli ma'lumot va resurslarga tezkor kirish imkoniyati.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ASOSIY IMKONIYATLAR -->
+            <section>
+                <h2 class="section-title">🤖 Academik bot imkoniyatlari</h2>
+                <div class="service-grid">
+                    <div class="service-card">
+                        <div class="service-title"><i class="fas fa-file-powerpoint"></i> Professional Slaydlar (PPTX)</div>
+                        <p>Taqdimotlar uchun yuqori sifatli slaydlar yaratishda yordam beradi.</p>
+                    </div>
+                    <div class="service-card">
+                        <div class="service-title"><i class="fas fa-file-alt"></i> Referat va Mustaqil ishlar</div>
+                        <p>Turli mavzularda referatlar, insholar va mustaqil ishlarni yozishda ko‘maklashadi.</p>
+                    </div>
+                    <div class="service-card">
+                        <div class="service-title"><i class="fas fa-book"></i> Kurs ishlari va BMI</div>
+                        <p>Kurs ishlari va bitiruv malakaviy ishlarini tayyorlashda tizimli yordam beradi.</p>
+                    </div>
+                    <div class="service-card">
+                        <div class="service-title"><i class="fas fa-scroll"></i> Maqola va Tezislar</div>
+                        <p>Ilmiy maqolalar, tezislar va boshqa ilmiy ishlarni yozishda yordam beradi.</p>
+                    </div>
+                    <div class="service-card">
+                        <div class="service-title"><i class="fas fa-language"></i> Tarjima va Tahlil</div>
+                        <p>Matnlarni turli tillarga tarjima qilish va tahlil qilish imkoniyati.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- QO'SHIMCHA MA'LUMOT -->
+            <section>
+                <h2 class="section-title">📌 UZ STUDY HUB haqida</h2>
+                <div class="info-block">
+                    <p><strong>"UZ STUDY HUB"</strong> loyihasi Academik botdan tashqari boshqa ta'limga oid tashabbuslarni ham o'z ichiga olishi mumkin. Hozircha loyihaning asoschilari, jamoasi va aniq tashkiliy tuzilishi haqida ochiq manbalarda to'liq ma'lumot topilmadi. Biroq, loyihaning maqsadi va botning imkoniyatlaridan kelib chiqib, u O'zbekiston ta'lim tizimiga innovatsion yechimlar olib kirishga intilayotganini taxmin qilish mumkin.</p>
+                </div>
+            </section>
+
+            <!-- XULOSA -->
+            <section>
+                <h2 class="section-title">🔍 Xulosa</h2>
+                <div class="conclusion-block">
+                    <p>Academik bot (@Academik2_bot) O'zbekistondagi talabalar va o'quvchilar uchun qimmatli vosita bo'lib, ularning akademik faoliyatini sezilarli darajada osonlashtirishi mumkin. Sun'iy intellekt texnologiyalaridan foydalangan holda, u taqdimotlar, referatlar, kurs ishlari va boshqa akademik materiallarni tayyorlashda samarali yordam beradi. <strong>"UZ STUDY HUB"</strong> loyihasi esa ushbu bot orqali ta'lim sohasida muhim o'zgarishlar qilishni maqsad qilgan.</p>
+                </div>
+            </section>
+
+            <!-- FOOTER -->
+            <footer class="footer">
+                <p>© 2025 Academik Bot | UZ STUDY HUB</p>
+                <div>
+                    <a href="https://t.me/Academik2_bot" target="_blank"><i class="fab fa-telegram"></i> @Academik2_bot</a>
+                    <a href="#"><i class="fas fa-envelope"></i> info@uzstudyhub.uz</a>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Partikel animatsiyasi -->
+    <script>
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+
+        function initParticles() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            particles = [];
+            for (let i = 0; i < 200; i++) {
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: Math.random() * 3 + 1,
+                    speedX: (Math.random() - 0.5) * 0.6,
+                    speedY: (Math.random() - 0.5) * 0.6,
+                    color: `rgba(255,255,255,${Math.random() * 0.4 + 0.2})`
+                });
+            }
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                p.x += p.speedX;
+                p.y += p.speedY;
+                if (p.x < 0 || p.x > width) p.speedX *= -1;
+                if (p.y < 0 || p.y > height) p.speedY *= -1;
+            });
+            requestAnimationFrame(drawParticles);
+        }
+
+        window.addEventListener('resize', () => {
+            initParticles();
+        });
+
+        initParticles();
+        drawParticles();
+
+        // 3D Scene mouse control
+        const scene = document.getElementById('scene');
+        let mouseX = 0, mouseY = 0;
+        let targetX = 0, targetY = 0;
+        const windowWidth = window.innerWidth;
+        const windowHeight = window.innerHeight;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / windowWidth - 0.5) * 2; // -1 dan 1 gacha
+            mouseY = (e.clientY / windowHeight - 0.5) * -2; // teskari ishora
+        });
+
+        function animateScene() {
+            targetX += (mouseX * 8 - targetX) * 0.05;
+            targetY += (mouseY * 5 - targetY) * 0.05;
+            scene.style.transform = `rotateY(${targetX}deg) rotateX(${targetY}deg) translateZ(0)`;
+            requestAnimationFrame(animateScene);
+        }
+        animateScene();
+
+        // Hover effektlarini kuchaytirish uchun barcha 3D kartalarga qo'shimcha
+        document.querySelectorAll('.card-3d, .service-card, .info-block, .conclusion-block, .stat, .hero, .header').forEach(el => {
+            el.addEventListener('mouseenter', (e) => {
+                // qo'shimcha effekt
+                e.currentTarget.style.transition = 'transform 0.2s';
+            });
+        });
+    </script>
+</body>
+</html>
